@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectrum</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0a0a08;
+    --parchment: #f5f0e8;
+    --gold: #c9a84c;
+    --rust: #c45c26;
+    --sage: #6b8f71;
+    --swatch: #e8603c;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--parchment);
+    overflow: hidden;
+  }
+
+  /* noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.045;
+    pointer-events: none;
+  }
+
+  .page {
+    position: relative; z-index: 1;
+    width: 100%; height: 100vh;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    justify-items: center;
+    padding: 2rem;
+  }
+
+  /* top label */
+  .label-top {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(9px, 1.1vw, 12px);
+    letter-spacing: 0.35em;
+    color: var(--ink);
+    opacity: 0.4;
+    text-transform: uppercase;
+    align-self: end;
+    padding-bottom: 2rem;
+    animation: fadeUp 1.4s ease both;
+  }
+
+  /* CENTER SWATCH */
+  .swatch-wrap {
+    position: relative;
+    animation: scaleIn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+
+  /* decorative corner marks */
+  .swatch-wrap::before,
+  .swatch-wrap::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    border-color: var(--ink);
+    border-style: solid;
+    opacity: 0.25;
+  }
+  .swatch-wrap::before {
+    top: -10px; left: -10px;
+    border-width: 1px 0 0 1px;
+  }
+  .swatch-wrap::after {
+    bottom: -10px; right: -10px;
+    border-width: 0 1px 1px 0;
+  }
+
+  .swatch {
+    width: clamp(220px, 30vw, 380px);
+    height: clamp(220px, 30vw, 380px);
+    background: var(--swatch);
+    border: 2px solid var(--ink);
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .swatch:hover { transform: scale(1.015) rotate(0.4deg); }
+
+  /* inner highlight */
+  .swatch::before {
+    content: '';
+    position: absolute;
+    top: 12px; left: 12px; right: 12px; bottom: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    pointer-events: none;
+  }
+
+  /* swatch label inside */
+  .swatch-inner {
+    position: absolute;
+    bottom: 18px; left: 20px;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.55);
+    text-transform: uppercase;
+  }
+
+  /* shadow panel (offset duplicate) */
+  .shadow-panel {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: translate(8px, 8px);
+    z-index: -1;
+    opacity: 0.18;
+  }
+
+  /* bottom section */
+  .bottom {
+    align-self: start;
+    padding-top: 2.4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    animation: fadeUp 1.4s ease 0.5s both;
+  }
+
+  .title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(28px, 4.5vw, 56px);
+    font-weight: 300;
+    color: var(--ink);
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  .title em {
+    font-style: italic;
+    color: var(--rust);
+  }
+
+  .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(8px, 0.85vw, 10px);
+    letter-spacing: 0.5em;
+    color: var(--ink);
+    opacity: 0.38;
+    text-transform: uppercase;
+  }
+
+  /* thin rule */
+  .rule {
+    width: 40px;
+    height: 1px;
+    background: var(--ink);
+    opacity: 0.2;
+    margin: 0.4rem 0;
+  }
+
+  .hex-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.4em;
+    color: var(--rust);
+    opacity: 0.7;
+    text-transform: uppercase;
+  }
+
+  /* corner deco (all four) */
+  .corner {
+    position: fixed;
+    width: 48px; height: 48px;
+    border-color: var(--ink);
+    border-style: solid;
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .corner.tl { top: 24px; left: 24px; border-width: 1px 0 0 1px; }
+  .corner.tr { top: 24px; right: 24px; border-width: 1px 1px 0 0; }
+  .corner.bl { bottom: 24px; left: 24px; border-width: 0 0 1px 1px; }
+  .corner.br { bottom: 24px; right: 24px; border-width: 0 1px 1px 0; }
+
+  /* vertical side labels */
+  .side-label {
+    position: fixed;
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.5em;
+    color: var(--ink);
+    opacity: 0.2;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .side-label.left  { left: 28px; top: 50%; transform: translateY(-50%) rotate(180deg); }
+  .side-label.right { right: 28px; top: 50%; transform: translateY(-50%); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.88); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* subtle pulse on swatch */
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(196, 92, 38, 0); }
+    50%       { box-shadow: 0 12px 48px -8px rgba(196, 92, 38, 0.3); }
+  }
+  .swatch { animation: breathe 5s ease-in-out infinite 1.5s; }
+</style>
+</head>
+<body>
+
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+<span class="side-label left">Spectrum — 2025</span>
+<span class="side-label right">Color Study No. 1</span>
+
+<div class="page">
+
+  <p class="label-top">A study in warm pigment</p>
+
+  <div class="swatch-wrap">
+    <div class="shadow-panel"></div>
+    <div class="swatch">
+      <span class="swatch-inner">Burnt Sienna</span>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="title">burnt <em>sienna</em></div>
+    <div class="rule"></div>
+    <div class="subtitle">warm · earthy · alive</div>
+    <div class="hex-tag">#E8603C</div>
+  </div>
+
+</div>
+
+</body>
+</html>
